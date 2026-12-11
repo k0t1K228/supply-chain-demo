@@ -1,0 +1,5 @@
+cosign.key
+*.key
+*.sbom.json
+sbom/
+__pycache__/
