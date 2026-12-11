@@ -1,0 +1,48 @@
+name: policy-test
+
+on:
+  pull_request:
+    paths:
+      - "policies/**"
+      - "scripts/policy-test.sh"
+      - ".github/workflows/policy-test.yml"
+  push:
+    branches: [main]
+    paths:
+      - "policies/**"
+      - "scripts/policy-test.sh"
+      - ".github/workflows/policy-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kyverno:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: helm/kind-action@ef37e7f390d99f746eb8b610417061a60e82a6cc # v1
+        with:
+          cluster_name: supply-chain
+
+      - name: Install Kyverno
+        run: |
+          helm repo add kyverno https://kyverno.github.io/kyverno/
+          helm install kyverno kyverno/kyverno -n kyverno --create-namespace \
+            --version 3.10.0 --wait --timeout 5m
+
+      - name: Apply policy
+        run: |
+          kubectl apply -f policies/require-signed-images.yaml
+          kubectl wait --for=jsonpath='{.status.conditionStatus.ready}'=true \
+            imagevalidatingpolicy/require-signed-images --timeout=120s
+
+      - name: Policy test
+        run: ./scripts/policy-test.sh
+
+      - name: Kyverno logs on failure
+        if: failure()
+        run: kubectl -n kyverno logs deploy/kyverno-admission-controller --tail=100
