@@ -1,4 +1,53 @@
 # supply-chain-demo
 
-Безопасность цепочки поставок: SBOM (Syft), подпись образов (Cosign),
-проверка политик в Kubernetes (Kyverno).
+Защита цепочки поставок контейнерного образа: от сборки до запуска в Kubernetes.
+
+```
+push в main
+  └─ GitHub Actions
+       ├─ сборка образа
+       ├─ Trivy: падаем на HIGH/CRITICAL с доступным исправлением
+       ├─ push в GHCR (по digest)
+       ├─ SBOM (Syft, SPDX)
+       └─ Cosign keyless: подпись + аттестация SBOM (OIDC, без ключей)
+kind + Kyverno
+  └─ ImageValidatingPolicy: в namespace с меткой supply-chain/verify=true
+     запускаются только образы, подписанные workflow build.yml из main
+```
+
+## Стек
+
+Syft, Trivy, Cosign (Sigstore), Kyverno, GitHub Actions, GHCR, kind, Helm.
+
+## Локально (подпись ключом)
+
+```bash
+docker run -d --name registry -p 127.0.0.1:5000:5000 registry:2
+cosign generate-key-pair          # cosign.key в .gitignore
+./scripts/local-sign.sh 1.0.0     # сборка, Trivy, SBOM, подпись, проверка
+```
+
+## Проверка подписи из CI
+
+```bash
+cosign verify ghcr.io/k0t1k228/supply-chain-demo:latest \
+  --certificate-identity "https://github.com/k0t1K228/supply-chain-demo/.github/workflows/build.yml@refs/heads/main" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+## Политика в кластере
+
+```bash
+kind create cluster --name supply-chain
+helm repo add kyverno https://kyverno.github.io/kyverno/
+helm install kyverno kyverno/kyverno -n kyverno --create-namespace --version 3.10.0
+kubectl apply -f policies/require-signed-images.yaml
+./scripts/policy-test.sh          # неподписанный отклонён, подписанный запущен
+```
+
+## Ограничения
+
+- Политика действует только в namespace с меткой `supply-chain/verify=true`.
+- Доверие привязано к workflow `build.yml` на ветке `main`: кто может менять
+  этот файл и пушить в `main`, тот может выпустить доверенный образ.
+- Kyverno стоит в одной реплике, без HA.
