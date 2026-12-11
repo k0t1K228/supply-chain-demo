@@ -1,4 +1,6 @@
-# supply-chain-demo
+]633;E;{ head -n 1 README.md\x3b echo\x0aecho '[![build-sign-attest](https://github.com/k0t1K228/supply-chain-demo/actions/workflows/build.yml/badge.svg)](https://github.com/k0t1K228/supply-chain-demo/actions/workflows/build.yml) [![policy-test](https://github.com/k0t1K228/supply-chain-demo/actions/workflows/policy-test.yml/badge.svg)](https://github.com/k0t1K228/supply-chain-demo/actions/workflows/policy-test.yml)'\x0atail -n +2 README.md\x3b } > README.tmp && mv README.tmp README.md;9639a99d-76d4-4e16-a7aa-be778a33d25f]633;C# supply-chain-demo
+
+[![build-sign-attest](https://github.com/k0t1K228/supply-chain-demo/actions/workflows/build.yml/badge.svg)](https://github.com/k0t1K228/supply-chain-demo/actions/workflows/build.yml) [![policy-test](https://github.com/k0t1K228/supply-chain-demo/actions/workflows/policy-test.yml/badge.svg)](https://github.com/k0t1K228/supply-chain-demo/actions/workflows/policy-test.yml)
 
 Защита цепочки поставок контейнерного образа: от сборки до запуска в Kubernetes.
 
