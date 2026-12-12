@@ -1,9 +1,9 @@
 apiVersion: policies.kyverno.io/v1
 kind: ImageValidatingPolicy
 metadata:
-  name: audit-ci-demo-images
+  name: require-signed-ci-demo-images
 spec:
-  validationActions: [Audit, Warn]
+  validationActions: [Deny, Audit]
   evaluation:
     background:
       enabled: false
