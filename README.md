@@ -51,3 +51,18 @@ kubectl apply -f policies/require-signed-images.yaml
 - Доверие привязано к workflow `build.yml` на ветке `main`: кто может менять
   этот файл и пушить в `main`, тот может выпустить доверенный образ.
 - Kyverno стоит в одной реплике, без HA.
+
+## Проверка подписи образов (supply chain)
+
+Образ [supply-chain-demo](https://github.com/k0t1K228/supply-chain-demo) собирается, сканируется (Trivy) и подписывается без ключей (Cosign, OIDC) в GitHub Actions. В кластере Kyverno пропускает в namespace `supply-chain` только образы, подписанные этим workflow.
+
+argocd/kyverno.yaml Kyverno (чарт 3.10.0, Server-Side Apply)
+argocd/supply-chain-policy.yaml политика берётся из репозитория supply-chain-demo (policies/)
+argocd/supply-chain-demo.yaml приложение в apps/supply-chain-demo, образ закреплён по digest
+
+
+Политика действует только в namespace с меткой `supply-chain/verify=true`, остальные приложения она не затрагивает.
+
+Проверка: в `apps/supply-chain-demo/deployment.yaml` заменить образ на неподписанный (например `nginx:1.29`), закоммитить и отправить. Kyverno отклонит обновление, Argo CD покажет `OutOfSync`, прежний pod продолжит работать. Откат: `git revert`.
+
+Если Kyverno недоступен, создать pod в защищённом namespace нельзя (webhook работает в режиме fail-closed). Радиус действия ограничен меткой namespace.
