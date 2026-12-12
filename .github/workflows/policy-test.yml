@@ -36,7 +36,13 @@ jobs:
 
       - name: Apply policy
         run: |
-          kubectl apply -f policies/require-signed-images.yaml
+          # webhook Kyverno может принимать соединения не сразу после helm --wait
+          for i in $(seq 1 12); do
+            if kubectl apply -f policies/require-signed-images.yaml; then ok=1; break; fi
+            echo "Kyverno webhook not ready (attempt $i/12), retry in 10s"
+            sleep 10
+          done
+          [ "${ok:-0}" = 1 ]
           kubectl wait --for=jsonpath='{.status.conditionStatus.ready}'=true \
             imagevalidatingpolicy/require-signed-images --timeout=120s
 
