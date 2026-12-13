@@ -76,3 +76,14 @@ Kyverno, политика и само приложение развёрнуты 
 ## Доверие к политике
 
 Кто может писать в `main` этого репозитория, тот может изменить политику, которую Argo CD применит в кластере. Поэтому для ветки `main` стоило бы включить защиту (обязательные проверки и ревью) и закрыть правку `build.yml` и `policies/` через CODEOWNERS.
+
+## Второй образ: ci-demo
+
+Та же схема применена к [ci-demo](https://github.com/k0t1K228/ci-demo): сборка, Trivy, SBOM и keyless-подпись в его workflow, бот записывает `tag@digest` в `k8s-demo`. В namespace `demo` политика `require-signed-ci-demo-images` работает в режиме Deny и принимает образы, подписанные `ci.yml` на тегах `v*`. Compose-стек на хосте обновляет скрипт с проверкой подписи вместо Watchtower.
+
+## Доверие и ограничения
+
+- Доверие привязано к идентичности workflow: кто может менять `build.yml` и писать в `main` (для `ci-demo` ещё и пушить теги `v*`), тот может выпустить доверенный образ. Для `main` стоит включить защиту ветки и CODEOWNERS на `build.yml` и `policies/`.
+- Политика `require-signed-ci-demo-images` проверяет только образы по имени `ci-demo*`.
+- `failurePolicy: Ignore` у политики для `demo` означает fail-open при недоступности Kyverno; у политики для `supply-chain` режим fail-closed.
+- Kyverno стоит в одной реплике, без HA.
