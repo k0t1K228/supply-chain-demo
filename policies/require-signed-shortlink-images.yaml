@@ -1,0 +1,33 @@
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: require-signed-shortlink-images
+spec:
+  validationActions: [Deny, Audit]
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: shortlink
+  matchImageReferences:
+    - glob: "ghcr.io/k0t1k228/shortlink*"
+  attestors:
+    - name: ci
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subjectRegExp: '^https://github\.com/k0t1K228/shortlink/\.github/workflows/ci\.yml@refs/tags/v.+$'
+        ctlog:
+          url: https://rekor.sigstore.dev
+  validations:
+    - expression: >-
+        images.containers.filter(image, image.startsWith("ghcr.io/k0t1k228/shortlink")).map(image, verifyImageSignatures(image, [attestors.ci])).all(e, e > 0)
+      message: "Образ shortlink не подписан workflow shortlink (релизный тег v*)"
